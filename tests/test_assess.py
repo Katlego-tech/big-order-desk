@@ -13,6 +13,7 @@ def test_assessment_as_offered(order, costs, cash, customer):
         "funding_if_paid_late": Status.CONCERN,
     }
     # They pay suppliers in 75 days against our 30, so the late case assumes 45 more.
+    assert result.funding_if_paid_late is not None
     assert result.funding_if_paid_late.payment_delay_days == 45
 
 
@@ -29,7 +30,7 @@ def test_levers_change_the_order_and_the_outcome(order, costs, cash, customer):
 
 
 def test_apply_levers_leaves_untouched_terms_alone(order):
-    changed = apply_levers(order, Levers(unit_price="130"))
+    changed = apply_levers(order, Levers(unit_price=Decimal("130")))
     assert changed.unit_price == Decimal("130")
     assert changed.payment_terms_days == order.payment_terms_days
     assert changed.deliveries == order.deliveries

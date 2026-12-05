@@ -12,7 +12,6 @@ from decimal import Decimal
 from .credit import CreditResult, CreditThresholds, credit_check
 from .funding import FundingResult, funding_check
 from .models import CashPosition, CostProfile, CustomerFinancials, Delivery, Order, Status
-from .money import to_decimal
 from .price_floor import PriceFloorResult, price_floor
 
 
@@ -29,9 +28,9 @@ class Levers:
 def apply_levers(order: Order, levers: Levers) -> Order:
     changes: dict[str, object] = {}
     if levers.unit_price is not None:
-        changes["unit_price"] = to_decimal(levers.unit_price)
+        changes["unit_price"] = levers.unit_price
     if levers.deposit_pct is not None:
-        changes["deposit_pct"] = to_decimal(levers.deposit_pct)
+        changes["deposit_pct"] = levers.deposit_pct
     if levers.payment_terms_days is not None:
         changes["payment_terms_days"] = levers.payment_terms_days
     if levers.deliveries is not None:

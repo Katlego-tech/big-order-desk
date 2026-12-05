@@ -93,11 +93,21 @@ def _current_ratio(c: CustomerFinancials, t: CreditThresholds) -> Finding:
     raw = safe_div(c.current_assets, c.current_liabilities)
     source = c.source_for("current_assets", "current_liabilities")
     if raw is None:
-        return Finding("current_ratio", "Current ratio", None, "x", Status.UNKNOWN,
-                       "No current liabilities reported, so the ratio cannot be computed.", source)
+        return Finding(
+            "current_ratio",
+            "Current ratio",
+            None,
+            "x",
+            Status.UNKNOWN,
+            "No current liabilities reported, so the ratio cannot be computed.",
+            source,
+        )
     value = round_to(raw)
     return Finding(
-        "current_ratio", "Current ratio", value, "x",
+        "current_ratio",
+        "Current ratio",
+        value,
+        "x",
         _higher_is_better(value, t.current_ratio_watch, t.current_ratio_concern),
         f"They hold {value} of short-term assets for every 1 of short-term debts.",
         source,
@@ -108,11 +118,21 @@ def _quick_ratio(c: CustomerFinancials, t: CreditThresholds) -> Finding:
     raw = safe_div(c.current_assets - c.inventory, c.current_liabilities)
     source = c.source_for("current_assets", "inventory", "current_liabilities")
     if raw is None:
-        return Finding("quick_ratio", "Quick ratio", None, "x", Status.UNKNOWN,
-                       "No current liabilities reported, so the ratio cannot be computed.", source)
+        return Finding(
+            "quick_ratio",
+            "Quick ratio",
+            None,
+            "x",
+            Status.UNKNOWN,
+            "No current liabilities reported, so the ratio cannot be computed.",
+            source,
+        )
     value = round_to(raw)
     return Finding(
-        "quick_ratio", "Quick ratio", value, "x",
+        "quick_ratio",
+        "Quick ratio",
+        value,
+        "x",
         _higher_is_better(value, t.quick_ratio_watch, t.quick_ratio_concern),
         f"Leaving out stock, they hold {value} of short-term assets for every 1 of "
         "short-term debts.",
@@ -124,12 +144,20 @@ def _debt_to_equity(c: CustomerFinancials, t: CreditThresholds) -> Finding:
     source = c.source_for("total_liabilities", "equity")
     if c.equity <= 0:
         return Finding(
-            "debt_to_equity", "Debt to equity", None, "x", Status.CONCERN,
-            "Equity is zero or negative: they owe more than they own.", source,
+            "debt_to_equity",
+            "Debt to equity",
+            None,
+            "x",
+            Status.CONCERN,
+            "Equity is zero or negative: they owe more than they own.",
+            source,
         )
     value = round_to(c.total_liabilities / c.equity)
     return Finding(
-        "debt_to_equity", "Debt to equity", value, "x",
+        "debt_to_equity",
+        "Debt to equity",
+        value,
+        "x",
         _lower_is_better(value, t.debt_to_equity_watch, t.debt_to_equity_concern),
         f"They owe {value} for every 1 of owners' funds.",
         source,
@@ -139,16 +167,31 @@ def _debt_to_equity(c: CustomerFinancials, t: CreditThresholds) -> Finding:
 def _interest_cover(c: CustomerFinancials, t: CreditThresholds) -> Finding:
     source = c.source_for("operating_profit", "interest_expense")
     if c.interest_expense <= 0:
-        return Finding("interest_cover", "Interest cover", None, "x", Status.OK,
-                       "No interest expense reported.", source)
+        return Finding(
+            "interest_cover",
+            "Interest cover",
+            None,
+            "x",
+            Status.OK,
+            "No interest expense reported.",
+            source,
+        )
     if c.operating_profit <= 0:
         return Finding(
-            "interest_cover", "Interest cover", None, "x", Status.CONCERN,
-            "They made no operating profit, so nothing covers their interest bill.", source,
+            "interest_cover",
+            "Interest cover",
+            None,
+            "x",
+            Status.CONCERN,
+            "They made no operating profit, so nothing covers their interest bill.",
+            source,
         )
     value = round_to(c.operating_profit / c.interest_expense)
     return Finding(
-        "interest_cover", "Interest cover", value, "x",
+        "interest_cover",
+        "Interest cover",
+        value,
+        "x",
         _higher_is_better(value, t.interest_cover_watch, t.interest_cover_concern),
         f"Operating profit covers their interest bill {value} times.",
         source,
@@ -160,7 +203,10 @@ def _cash_conversion(c: CustomerFinancials, t: CreditThresholds) -> Finding:
     if c.profit_after_tax <= 0:
         generating = c.cash_from_operations > 0
         return Finding(
-            "cash_conversion", "Cash generated against profit", None, "x",
+            "cash_conversion",
+            "Cash generated against profit",
+            None,
+            "x",
             Status.WATCH if generating else Status.CONCERN,
             "They made a loss but still generated cash from operations."
             if generating
@@ -169,7 +215,10 @@ def _cash_conversion(c: CustomerFinancials, t: CreditThresholds) -> Finding:
         )
     value = round_to(c.cash_from_operations / c.profit_after_tax)
     return Finding(
-        "cash_conversion", "Cash generated against profit", value, "x",
+        "cash_conversion",
+        "Cash generated against profit",
+        value,
+        "x",
         _higher_is_better(value, t.cash_conversion_watch, t.cash_conversion_concern),
         f"For every 1 of reported profit, operations produced {value} of cash.",
         source,
@@ -182,14 +231,22 @@ def _creditor_days(
     source = c.source_for("trade_payables", "cost_of_sales")
     if c.cost_of_sales <= 0:
         finding = Finding(
-            "creditor_days", "Days they take to pay suppliers", None, "days", Status.UNKNOWN,
-            "No cost of sales reported, so creditor days cannot be computed.", source,
+            "creditor_days",
+            "Days they take to pay suppliers",
+            None,
+            "days",
+            Status.UNKNOWN,
+            "No cost of sales reported, so creditor days cannot be computed.",
+            source,
         )
         return finding, None, 0
     days = round_to(c.trade_payables * 365 / c.cost_of_sales, "0.1")
     over = days - order.payment_terms_days
     finding = Finding(
-        "creditor_days", "Days they take to pay suppliers", days, "days",
+        "creditor_days",
+        "Days they take to pay suppliers",
+        days,
+        "days",
         _lower_is_better(over, t.days_over_terms_watch, t.days_over_terms_concern),
         f"They take about {days} days to pay their own suppliers. "
         f"You are offering {order.payment_terms_days}.",
@@ -198,21 +255,36 @@ def _creditor_days(
     return finding, days, max(0, math.ceil(over))
 
 
-def _exposure(
-    c: CustomerFinancials, exposure: Decimal, t: CreditThresholds
-) -> Finding:
+def _exposure(c: CustomerFinancials, exposure: Decimal, t: CreditThresholds) -> Finding:
     source = c.source_for("cash")
     label = "Amount owed to you against their cash"
     if exposure == 0:
-        return Finding("exposure_to_cash", label, Decimal(0), "x", Status.OK,
-                       "Nothing is ever owed to you on credit under these terms.", source)
+        return Finding(
+            "exposure_to_cash",
+            label,
+            Decimal(0),
+            "x",
+            Status.OK,
+            "Nothing is ever owed to you on credit under these terms.",
+            source,
+        )
     their_cash = c.cash * c.units_multiplier
     if their_cash <= 0:
-        return Finding("exposure_to_cash", label, None, "x", Status.CONCERN,
-                       f"They report no cash, and would owe you up to {fmt(exposure)}.", source)
+        return Finding(
+            "exposure_to_cash",
+            label,
+            None,
+            "x",
+            Status.CONCERN,
+            f"They report no cash, and would owe you up to {fmt(exposure)}.",
+            source,
+        )
     value = round_to(exposure / their_cash)
     return Finding(
-        "exposure_to_cash", label, value, "x",
+        "exposure_to_cash",
+        label,
+        value,
+        "x",
         _lower_is_better(value, t.exposure_to_cash_watch, t.exposure_to_cash_concern),
         f"At the peak they would owe you {fmt(exposure)}, which is {value:.0%} of the "
         f"{fmt(their_cash)} cash they hold.",
@@ -223,37 +295,60 @@ def _exposure(
 def _notes(c: CustomerFinancials, t: CreditThresholds) -> list[Finding]:
     findings = []
     if c.going_concern_doubt:
-        findings.append(Finding(
-            "going_concern", "Going-concern doubt", None, "", Status.CONCERN,
-            "Their accounts flag material uncertainty about whether they can keep trading.",
-            c.source_for("going_concern_doubt"),
-        ))
+        findings.append(
+            Finding(
+                "going_concern",
+                "Going-concern doubt",
+                None,
+                "",
+                Status.CONCERN,
+                "Their accounts flag material uncertainty about whether they can keep trading.",
+                c.source_for("going_concern_doubt"),
+            )
+        )
     if c.modified_audit_opinion:
-        findings.append(Finding(
-            "audit_opinion", "Audit opinion", None, "", Status.CONCERN,
-            "Their auditor did not give a clean opinion on these accounts.",
-            c.source_for("modified_audit_opinion"),
-        ))
+        findings.append(
+            Finding(
+                "audit_opinion",
+                "Audit opinion",
+                None,
+                "",
+                Status.CONCERN,
+                "Their auditor did not give a clean opinion on these accounts.",
+                c.source_for("modified_audit_opinion"),
+            )
+        )
     if c.contingent_liabilities > 0:
         source = c.source_for("contingent_liabilities", "equity")
         if c.equity <= 0:
-            findings.append(Finding(
-                "contingent_liabilities", "Contingent liabilities", None, "x", Status.CONCERN,
-                f"They disclose {fmt(c.contingent_liabilities)} of possible liabilities "
-                "and have no equity to absorb them.",
-                source,
-            ))
+            findings.append(
+                Finding(
+                    "contingent_liabilities",
+                    "Contingent liabilities",
+                    None,
+                    "x",
+                    Status.CONCERN,
+                    f"They disclose {fmt(c.contingent_liabilities)} of possible liabilities "
+                    "and have no equity to absorb them.",
+                    source,
+                )
+            )
         else:
             value = round_to(c.contingent_liabilities / c.equity)
-            findings.append(Finding(
-                "contingent_liabilities", "Contingent liabilities", value, "x",
-                _lower_is_better(
-                    value, t.contingent_to_equity_watch, t.contingent_to_equity_concern
-                ),
-                f"They disclose possible liabilities worth {value:.0%} of their equity "
-                "that are not on the balance sheet.",
-                source,
-            ))
+            findings.append(
+                Finding(
+                    "contingent_liabilities",
+                    "Contingent liabilities",
+                    value,
+                    "x",
+                    _lower_is_better(
+                        value, t.contingent_to_equity_watch, t.contingent_to_equity_concern
+                    ),
+                    f"They disclose possible liabilities worth {value:.0%} of their equity "
+                    "that are not on the balance sheet.",
+                    source,
+                )
+            )
     return findings
 
 

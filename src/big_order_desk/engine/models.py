@@ -1,6 +1,7 @@
 """Inputs to the three checks, and the shared result types.
 
-Amount fields accept Decimal, int or numeric strings and are stored as Decimal.
+Every amount is a Decimal, and anything else (a float above all) is refused when the
+object is built. Use `money.to_decimal` to parse text or whole numbers first.
 All amounts are assumed to be in one currency.
 """
 
@@ -9,12 +10,12 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 
-from .money import to_decimal, weeks_from_days
+from .money import weeks_from_days
 
 
-class Status(str, Enum):
+class Status(StrEnum):
     OK = "ok"
     WATCH = "watch"
     CONCERN = "concern"
@@ -32,9 +33,13 @@ def worst(statuses: Iterable[Status]) -> Status:
     return max(graded, key=_SEVERITY.__getitem__)
 
 
-def _coerce(obj: object, *names: str) -> None:
+def _require_decimals(obj: object, *names: str) -> None:
     for name in names:
-        object.__setattr__(obj, name, to_decimal(getattr(obj, name)))
+        value = getattr(obj, name)
+        if not isinstance(value, Decimal):
+            raise TypeError(
+                f"{type(obj).__name__}.{name} must be a Decimal, got {type(value).__name__}"
+            )
 
 
 @dataclass(frozen=True)
@@ -74,10 +79,8 @@ class Order:
     deposit_pct: Decimal = Decimal(0)
 
     def __post_init__(self) -> None:
-        _coerce(self, "unit_price", "deposit_pct")
-        object.__setattr__(
-            self, "deliveries", tuple(sorted(self.deliveries, key=lambda d: d.week))
-        )
+        _require_decimals(self, "unit_price", "deposit_pct")
+        object.__setattr__(self, "deliveries", tuple(sorted(self.deliveries, key=lambda d: d.week)))
         if self.units <= 0:
             raise ValueError("order units must be positive")
         if self.unit_price < 0:
@@ -146,17 +149,20 @@ class CostProfile:
     """Credit our own suppliers give us, which delays the variable-cost payments."""
 
     def __post_init__(self) -> None:
-        _coerce(
+        _require_decimals(
             self,
             "variable_cost_per_unit",
             "incremental_fixed_costs",
             "displaced_contribution_per_unit",
         )
-        if min(
-            self.variable_cost_per_unit,
-            self.incremental_fixed_costs,
-            self.displaced_contribution_per_unit,
-        ) < 0:
+        if (
+            min(
+                self.variable_cost_per_unit,
+                self.incremental_fixed_costs,
+                self.displaced_contribution_per_unit,
+            )
+            < 0
+        ):
             raise ValueError("costs cannot be negative")
         if min(self.spare_capacity_units, self.production_lead_weeks, self.supplier_terms_days) < 0:
             raise ValueError("capacity, lead time and supplier terms cannot be negative")
@@ -179,10 +185,10 @@ class CashPosition:
     """Unused overdraft or credit line we could draw on."""
 
     def __post_init__(self) -> None:
-        _coerce(self, "opening_cash", "minimum_cash_buffer", "facility")
-        object.__setattr__(
-            self, "weekly_net_cash_flow", tuple(to_decimal(v) for v in self.weekly_net_cash_flow)
-        )
+        _require_decimals(self, "opening_cash", "minimum_cash_buffer", "facility")
+        object.__setattr__(self, "weekly_net_cash_flow", tuple(self.weekly_net_cash_flow))
+        if not all(isinstance(v, Decimal) for v in self.weekly_net_cash_flow):
+            raise TypeError("CashPosition.weekly_net_cash_flow must hold Decimals")
         if self.minimum_cash_buffer < 0 or self.facility < 0:
             raise ValueError("buffer and facility cannot be negative")
 
@@ -241,7 +247,7 @@ class CustomerFinancials:
     """Where each figure came from, keyed by field name, e.g. {"cash": "p. 41"}."""
 
     def __post_init__(self) -> None:
-        _coerce(self, *_CUSTOMER_AMOUNTS)
+        _require_decimals(self, *_CUSTOMER_AMOUNTS)
         if self.units_multiplier <= 0:
             raise ValueError("units_multiplier must be positive")
 

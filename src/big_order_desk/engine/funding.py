@@ -101,9 +101,7 @@ def funding_check(
     weeks_below = sum(r.closing_with_order < cash.minimum_cash_buffer for r in rows)
     duration = f"{weeks_below} week" + ("" if weeks_below == 1 else "s")
 
-    late = (
-        f" if they pay {extra_payment_delay_days} days late" if extra_payment_delay_days else ""
-    )
+    late = f" if they pay {extra_payment_delay_days} days late" if extra_payment_delay_days else ""
     if lowest >= cash.minimum_cash_buffer:
         status = Status.OK
         explanation = (

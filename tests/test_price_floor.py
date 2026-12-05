@@ -40,7 +40,7 @@ def test_no_displacement_within_spare_capacity(order, costs):
 
 def test_floor_is_rounded_up_so_it_covers_the_cost(order):
     # 1,000 units cost 70,001 in total: 70.001 a unit must round up to 70.01.
-    costs = CostProfile(variable_cost_per_unit="70", incremental_fixed_costs="1")
+    costs = CostProfile(variable_cost_per_unit=Decimal("70"), incremental_fixed_costs=Decimal("1"))
     result = price_floor(order, costs)
     assert result.floor_price == Decimal("70.01")
     assert result.floor_price * order.units >= result.relevant_cost

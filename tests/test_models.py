@@ -10,13 +10,16 @@ from big_order_desk.engine.money import to_decimal, weeks_from_days
 
 def test_floats_are_rejected():
     with pytest.raises(TypeError):
-        to_decimal(0.1)
+        to_decimal(0.1)  # pyright: ignore[reportArgumentType]
     with pytest.raises(TypeError):
-        CostProfile(variable_cost_per_unit=70.5)
+        CostProfile(variable_cost_per_unit=70.5)  # pyright: ignore[reportArgumentType]
+    with pytest.raises(TypeError):
+        CostProfile(variable_cost_per_unit="70")  # pyright: ignore[reportArgumentType]
 
 
-def test_strings_and_ints_become_decimals(order):
-    assert order.unit_price == Decimal("120")
+def test_text_and_whole_numbers_parse_to_decimals(order):
+    assert to_decimal("120.50") == Decimal("120.50")
+    assert to_decimal(120) == Decimal("120")
     assert order.value == Decimal("120000")
 
 
@@ -26,17 +29,17 @@ def test_weeks_round_up():
 
 def test_deliveries_must_add_up_to_the_order():
     with pytest.raises(ValueError, match="add up"):
-        Order("X", 1000, "10", (Delivery(1, 400), Delivery(2, 500)), 30)
+        Order("X", 1000, Decimal("10"), (Delivery(1, 400), Delivery(2, 500)), 30)
 
 
 @pytest.mark.parametrize("deposit", ["-0.1", "1.5"])
 def test_deposit_must_be_a_fraction(deposit):
     with pytest.raises(ValueError, match="deposit_pct"):
-        Order("X", 10, "10", (Delivery(1, 10),), 30, deposit_pct=deposit)
+        Order("X", 10, Decimal("10"), (Delivery(1, 10),), 30, deposit_pct=Decimal(deposit))
 
 
 def test_deliveries_are_sorted_by_week():
-    order = Order("X", 10, "10", (Delivery(5, 4), Delivery(2, 6)), 30)
+    order = Order("X", 10, Decimal("10"), (Delivery(5, 4), Delivery(2, 6)), 30)
     assert [d.week for d in order.deliveries] == [2, 5]
 
 
@@ -58,9 +61,9 @@ def test_cash_on_delivery_has_no_exposure(order):
 
 
 def test_baseline_carries_the_last_week_forward():
-    cash = CashPosition("0", weekly_net_cash_flow=("100", "200"))
+    cash = CashPosition(Decimal("0"), weekly_net_cash_flow=(Decimal("100"), Decimal("200")))
     assert [cash.baseline_flow(w) for w in (0, 1, 2, 9)] == [100, 200, 200, 200]
-    assert CashPosition("0").baseline_flow(3) == 0
+    assert CashPosition(Decimal("0")).baseline_flow(3) == 0
 
 
 def test_worst_ignores_unknown():
